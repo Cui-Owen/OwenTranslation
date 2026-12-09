@@ -1,0 +1,9 @@
+{
+  "name": "magpie-agent-owen-translation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "在 Magpie 中识别「欧文翻译」并显示名称与 Logo",
+  "magpie": {
+    "agent": "./agent.js"
+  }
+}

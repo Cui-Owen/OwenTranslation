@@ -214,7 +214,7 @@ export function newServicePatch(config: Config, type: ServiceType): { id: string
       const services: Config = raw.translationServices || {};
       const count = (Object.values(config.translationServices || {}) as Config[]).filter((s) => s?.type === type && s?.group === "custom").length;
       const entry: Config = { type, extends: type, group: "custom", name: `${template.label} ${count + 1}` };
-      if (type === "magpie") Object.assign(entry, { apiUrl: template.defaultUrl, APIKEY: "magpie", model: "auto/gemini-3.8-flash", models: "auto/gemini-3.8-flash" });
+      if (type === "magpie") Object.assign(entry, { apiUrl: template.defaultUrl, APIKEY: "magpie-owen-translation", model: "auto/gemini-3.8-flash", models: "auto/gemini-3.8-flash" });
       return { ...raw, translationServices: { ...services, [id]: entry } };
     },
   };

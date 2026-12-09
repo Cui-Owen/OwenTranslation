@@ -61,6 +61,9 @@ function owenEnforceConfig(c, userOnly = false) {
       if (Array.isArray(services[id].supportFeatures)) services[id].supportFeatures = services[id].supportFeatures.filter(x => x !== 'aiWriting');
       if (['pro','max'].includes(services[id].group)) services[id].group = 'custom';
       services[id].enableImtServe = false;
+      if ((id === 'magpie' || id === 'magpie-custom' || services[id].type === 'magpie' || services[id].extends === 'magpie') && services[id].APIKEY === 'magpie') {
+        services[id].APIKEY = 'magpie-owen-translation';
+      }
       // Keep adapter metadata for imported configurations, but remove unused
       // legacy templates and duplicate aliases from every service picker.
       if (!userOnly && direct.has(id) && !coreTemplates.has(id) &&
