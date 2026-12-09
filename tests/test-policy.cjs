@@ -3,6 +3,25 @@ const assert=require('node:assert/strict');
 const {owenEnforceConfig:apply}=require('../scripts/policy.cjs');
 const source={translationService:'openai-pro',subtitleTranslateService:'free-model',inputTranslationService:'inherit',pcFloatBall:{enable:true},'pcFloatBall.add_v.[1.30.3]':{enable:true},interfaceLanguage:'fr',translationServices:{openai:{provider:'pro',APIKEY:'preserved-key'},'openai-pro':{provider:'pro',extends:'openai'},'siliconcloud-free':{provider:'custom',enableImtServe:true},myLocal:{extends:'custom-ai',apiUrl:'http://127.0.0.1:3425/v1/chat/completions',APIKEY:'local-key',model:'local-model'},myProxy:{extends:'custom-ai',apiUrl:'https://my.example.com/v1/chat/completions',APIKEY:'proxy-key'},oldGateway:{apiUrl:'https://aigw1.immersivetranslate.com/v1/chat/completions'}},rawUserConfig:{translationService:'claude-max',pcFloatBall:{enable:true}},generalRule:{ytAsrConfig:{aiEnable:true},paragraphMinTextCount:21}};
 const config=apply(structuredClone(source));
+// The live Marketplace description is a span[dir=auto], not span[lang].
+for (const id of ['facebook','mfacebook']) {
+ const patched=apply({rules:[{id,selectors:['div[dir=auto][class]','span[lang]']} ]});
+ assert.deepEqual(patched.rules[0].selectors,['div[dir=auto][class]','span[lang]','span[dir=auto]']);
+ assert.deepEqual(apply(structuredClone(patched)),patched,'Facebook rule repair is idempotent');
+}
+assert.deepEqual(apply({rules:[{id:'other',selectors:['span[lang]']}]}).rules[0].selectors,['span[lang]']);
+const twitter = require('../upstream/default_config.json').rules.find(rule => rule.id === 'twitter');
+const patchedTwitter = apply({rules:[structuredClone(twitter)]}).rules[0];
+const twitterCss = twitter['injectedCss.add'];
+const patchedTwitterCss = patchedTwitter['injectedCss.add'];
+const quoteGuard = ":not(:where([data-testid='tweet'] div[role='link'][tabindex] [data-testid='tweetText']))";
+assert.deepEqual(patchedTwitter.selectors, twitter.selectors);
+assert.deepEqual(patchedTwitterCss, twitterCss.map((css, index) => {
+ if (index === 2) return `:is([data-testid='tweetText'],[style*='-webkit-line-clamp'])${quoteGuard} {-webkit-line-clamp: unset!important;}`;
+ if (index === 3) return `[role=dialog] [style*='webkit-line-clamp']${quoteGuard} {-webkit-line-clamp: unset!important;}`;
+ return css;
+}));
+assert.deepEqual(apply({rules:[structuredClone(patchedTwitter)]}).rules[0]['injectedCss.add'], patchedTwitterCss);
 assert.equal(apply({translationService:'custom-ai-team-pro',translationServices:{'custom-ai-team-pro':{extends:'custom-ai',APIKEY:'keep'}}}).translationServices['custom-ai-team-pro'].APIKEY,'keep');
 assert.equal(config.translationService,'bing');assert.equal(config.subtitleTranslateService,'inherit');assert.equal(config.inputTranslationService,'inherit');
 assert.equal(config.rawUserConfig.translationService,'bing');assert.equal(config.pcFloatBall.enable,false);assert.equal(config['pcFloatBall.add_v.[1.30.3]'],undefined);

@@ -107,6 +107,24 @@ function owenEnforceConfig(c, userOnly = false) {
   function rules(value) {
     if (!value || typeof value !== 'object' || seen.has(value)) return;
     seen.add(value);
+    // Marketplace descriptions use span[dir=auto] without a lang attribute,
+    // inside a dialog that has none of the existing Facebook content roots.
+    if (['facebook','mfacebook'].includes(value.id) && Array.isArray(value.selectors)) {
+      value.selectors = [...new Set([...value.selectors, 'span[dir=auto]'])];
+    }
+    if (value.id === 'twitter' && Array.isArray(value['injectedCss.add'])) {
+      // X can lay out quoted text at zero width next to an Article preview.
+      // Retain the native line clamp there without changing translation selection.
+      const quote = ":not(:where([data-testid='tweet'] div[role='link'][tabindex] [data-testid='tweetText']))";
+      const unclamp = ' {-webkit-line-clamp: unset!important;}';
+      const tweetText = "[data-testid='tweetText'],[style*='-webkit-line-clamp']";
+      const dialogText = "[role=dialog] [style*='webkit-line-clamp']";
+      value['injectedCss.add'] = value['injectedCss.add'].map(css => {
+        if (css === tweetText + unclamp) return `:is(${tweetText})${quote}${unclamp}`;
+        if (css === dialogText + unclamp) return dialogText + quote + unclamp;
+        return css;
+      });
+    }
     for (const key of Object.keys(value)) {
       if (['translationService','inputTranslationService','subtitleTranslateService','mouseHoverTranslationService'].includes(key) && (retired(value[key]) || removedServices.has(value[key]))) value[key] = key === 'translationService' ? 'bing' : 'inherit';
       else if (key.startsWith('sensitiveConfig.')) delete value[key];
