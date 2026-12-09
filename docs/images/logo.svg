@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="housing" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#23262E"/>
+      <stop offset="100%" stop-color="#13151A"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.18"/>
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.28"/>
+    </linearGradient>
+    <linearGradient id="paperArc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF9F6"/>
+      <stop offset="100%" stop-color="#E5E4DE"/>
+    </linearGradient>
+    <linearGradient id="vermilionArc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF6B4F"/>
+      <stop offset="100%" stop-color="#DC3B24"/>
+    </linearGradient>
+    <radialGradient id="warmGlow" cx="56%" cy="58%" r="44%">
+      <stop offset="0%" stop-color="#FF5A3C" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FF5A3C" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="dropShadow" x="-10%" y="-8%" width="120%" height="122%">
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#000000" flood-opacity="0.3"/>
+    </filter>
+    <filter id="arcGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <feDropShadow dx="0" dy="8" stdDeviation="16" flood-color="#E2412A" flood-opacity="0.34"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle Housing (matches KatanaBar 824x824 centered in 1024x1024) -->
+  <g filter="url(#dropShadow)">
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#housing)"/>
+    <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#warmGlow)"/>
+    <rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="url(#rim)" stroke-width="4"/>
+  </g>
+
+  <!-- 朱批 Mark: split O, upper paper half (source) & lower shifted vermilion half (translation) -->
+  <path d="M 332 492 A 164 164 0 0 1 660 492" fill="none" stroke="url(#paperArc)" stroke-width="76" stroke-linecap="butt"/>
+  <path d="M 692 532 A 164 164 0 0 1 364 532" fill="none" stroke="url(#vermilionArc)" stroke-width="76" stroke-linecap="butt" filter="url(#arcGlow)"/>
+</svg>
