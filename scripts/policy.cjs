@@ -85,6 +85,33 @@ function owenEnforceConfig(c, userOnly = false) {
   for (const key of ['translationService','inputTranslationService','subtitleTranslateService','mouseHoverTranslationService']) {
     if (retired(c[key]) || removedServices.has(c[key])) c[key] = key === 'translationService' ? 'bing' : 'inherit';
   }
+  if (!userOnly && c.rawUserConfig?.owenRouting && typeof c.rawUserConfig.owenRouting === 'object') {
+    c.owenRouting = JSON.parse(JSON.stringify(c.rawUserConfig.owenRouting));
+  }
+  if (c.owenRouting && typeof c.owenRouting === 'object' && c.owenRouting.scenes && typeof c.owenRouting.scenes === 'object') {
+    const cleanScenes = {};
+    for (const [sceneKey, sceneVal] of Object.entries(c.owenRouting.scenes)) {
+      if (!sceneVal || typeof sceneVal !== 'object') continue;
+      const seenFb = new Set();
+      const fallbacks = [];
+      for (const item of Array.isArray(sceneVal.fallbacks) ? sceneVal.fallbacks : []) {
+        const svc = typeof item === 'string' ? item : item?.service;
+        if (typeof svc !== 'string' || !svc || seenFb.has(svc) || retired(svc) || removedServices.has(svc)) continue;
+        seenFb.add(svc);
+        fallbacks.push({ service: svc, assist: Boolean(typeof item === 'object' && item?.assist) });
+      }
+      const nextScene = { ...sceneVal, fallbacks };
+      if (sceneVal.overflow && typeof sceneVal.overflow === 'object') {
+        const cap = Number(sceneVal.overflow.primaryConcurrency);
+        nextScene.overflow = {
+          enabled: Boolean(sceneVal.overflow.enabled),
+          primaryConcurrency: Number.isFinite(cap) ? Math.min(20, Math.max(1, Math.round(cap))) : 4
+        };
+      }
+      cleanScenes[sceneKey] = nextScene;
+    }
+    c.owenRouting = { ...c.owenRouting, scenes: cleanScenes };
+  }
   if (Array.isArray(c.userTranslationServices)) c.userTranslationServices = c.userTranslationServices.filter(x => !retired(typeof x === 'string' ? x : x?.id));
   if (Array.isArray(c.defaultTranslationServicesOrder)) {
     const previous = c.defaultTranslationServicesOrder.filter(x => !retired(x));

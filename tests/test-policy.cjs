@@ -53,3 +53,35 @@ const hiddenDefault=apply({translationServices:{tencent:{}}}).translationService
 const restoredLegacy=apply({translationServices:{tencent:{...hiddenDefault,APIKEY:'saved'}},rawUserConfig:{translationServices:{tencent:{APIKEY:'saved'}}}});
 assert.equal(restoredLegacy.translationServices.tencent.hidden,false);
 assert.equal(restoredLegacy.translationServices.tencent.visible,true);
+
+// Multi-path routing preserves valid custom/builtin fallbacks and strips retired services idempotently.
+const routed=apply({
+ translationService:'magpie-a1',
+ translationServices:{'magpie-a1':{type:'magpie',extends:'magpie',group:'custom'},'magpie-a2':{type:'magpie',extends:'magpie',group:'custom'},'openai-pro':{provider:'pro',extends:'openai'}},
+ owenRouting:{
+  scenes:{
+   translationService:{
+    fallbacks:[{service:'openai-pro',assist:true},{service:'magpie-a2',assist:true},{service:'magpie-a2',assist:false},{service:'bing',assist:false}],
+    overflow:{enabled:true,primaryConcurrency:99}
+   }
+  }
+ }
+});
+assert.deepEqual(routed.owenRouting.scenes.translationService.fallbacks,[{service:'magpie-a2',assist:true},{service:'bing',assist:false}]);
+assert.deepEqual(routed.owenRouting.scenes.translationService.overflow,{enabled:true,primaryConcurrency:20});
+assert.deepEqual(apply(structuredClone(routed)),routed,'routing policy must be idempotent');
+// Existing installs whose cached default config lacks `owenRouting` still hydrate it from rawUserConfig.
+const hydrated=apply({
+ translationService:'magpie-a1',
+ translationServices:{'magpie-a1':{type:'magpie',extends:'magpie',group:'custom'},'magpie-a2':{type:'magpie',extends:'magpie',group:'custom'}},
+ rawUserConfig:{
+  owenRouting:{
+   scenes:{
+    translationService:{fallbacks:[{service:'magpie-a2',assist:true}],overflow:{enabled:true,primaryConcurrency:4}}
+   }
+  }
+ }
+});
+assert.deepEqual(hydrated.owenRouting.scenes.translationService.fallbacks,[{service:'magpie-a2',assist:true}]);
+assert.deepEqual(apply(structuredClone(hydrated)),hydrated,'hydrated routing policy must be idempotent');
+console.log('PASS multi-path routing policy preservation, hydration and retired-service pruning');

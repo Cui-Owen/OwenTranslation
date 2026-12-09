@@ -184,6 +184,85 @@ function rank(s: ServiceItem) {
 
 export const SERVICE_KEYS = ["translationService", "inputTranslationService", "mouseHoverTranslationService", "subtitleTranslateService"] as const;
 export type ServiceKey = (typeof SERVICE_KEYS)[number];
+export type RouteScene = ServiceKey | "selectionTranslation";
+
+export interface FallbackRouteEntry {
+  service: string;
+  assist?: boolean;
+}
+
+export interface SceneRoutingConfig {
+  fallbacks: FallbackRouteEntry[];
+  overflow: {
+    enabled: boolean;
+    primaryConcurrency: number;
+  };
+}
+
+export interface RouteServiceStatus {
+  state: "closed" | "open" | "half_open";
+  inFlight: number;
+  cooldownUntil: number;
+  remainingMs: number;
+  consecutiveFailures: number;
+  lastError: string;
+  lastKind: string;
+}
+
+export const DEFAULT_PRIMARY_CONCURRENCY = 4;
+
+export function getSceneRouting(config: Config, scene: RouteScene): SceneRoutingConfig {
+  const raw = config.owenRouting?.scenes?.[scene];
+  const fallbacks: FallbackRouteEntry[] = [];
+  const seen = new Set<string>();
+  for (const item of Array.isArray(raw?.fallbacks) ? raw.fallbacks : []) {
+    const service = typeof item === "string" ? item : item?.service;
+    if (typeof service !== "string" || !service || seen.has(service)) continue;
+    seen.add(service);
+    fallbacks.push({ service, assist: Boolean(typeof item === "object" && item?.assist) });
+  }
+  const cap = Number(raw?.overflow?.primaryConcurrency);
+  return {
+    fallbacks,
+    overflow: {
+      enabled: Boolean(raw?.overflow?.enabled),
+      primaryConcurrency: Number.isFinite(cap) ? Math.min(20, Math.max(1, Math.round(cap))) : DEFAULT_PRIMARY_CONCURRENCY,
+    },
+  };
+}
+
+export function updateSceneRoutingPatch(scene: RouteScene, nextScene: SceneRoutingConfig) {
+  return (raw: Config): Config => {
+    const prevScenes: Config = raw.owenRouting?.scenes && typeof raw.owenRouting.scenes === "object" ? { ...raw.owenRouting.scenes } : {};
+    if (nextScene.fallbacks.length === 0 && !nextScene.overflow.enabled) {
+      delete prevScenes[scene];
+    } else {
+      prevScenes[scene] = {
+        fallbacks: nextScene.fallbacks.map((f) => ({ service: f.service, assist: Boolean(f.assist) })),
+        overflow: {
+          enabled: Boolean(nextScene.overflow.enabled),
+          primaryConcurrency: Math.min(20, Math.max(1, Math.round(nextScene.overflow.primaryConcurrency || DEFAULT_PRIMARY_CONCURRENCY))),
+        },
+      };
+    }
+    return { ...raw, owenRouting: { ...raw.owenRouting, scenes: prevScenes } };
+  };
+}
+
+export function removeServiceFromRouting(raw: Config, serviceId: string): Config {
+  const scenes = raw.owenRouting?.scenes;
+  if (!scenes || typeof scenes !== "object") return raw;
+  let changed = false;
+  const nextScenes: Config = {};
+  for (const [k, v] of Object.entries(scenes)) {
+    if (!v || typeof v !== "object") continue;
+    const list = Array.isArray((v as Config).fallbacks) ? (v as Config).fallbacks : [];
+    const filtered = list.filter((item: Config | string) => (typeof item === "string" ? item : item?.service) !== serviceId);
+    if (filtered.length !== list.length) changed = true;
+    nextScenes[k] = { ...(v as Config), fallbacks: filtered };
+  }
+  return changed ? { ...raw, owenRouting: { ...raw.owenRouting, scenes: nextScenes } } : raw;
+}
 
 /**
  * Records a choice the way the engine reads it back. The engine only honours

@@ -68,7 +68,18 @@ test('AI segmentation ships service-neutral, Magpie is an ordinary service templ
  const catalog=services.slice(services.indexOf('export const TEMPLATES'),services.indexOf('const BY_TYPE'));
  assert.deepEqual([...catalog.matchAll(/(?:type: |ai\()"([\w-]+)"/g)].map(m=>m[1]).sort(),['bing','claude','custom-ai','deepl','deeplx','deepseek','gemini','google','magpie','ollama','openai','openrouter'],'twelve service templates');
 });
-for(const testFile of ['test-ui.cjs','test-slim.cjs','test-policy.cjs','test-local-terms.cjs','test-segment-adapter.cjs','test-segment-entry.cjs','test-unlock.cjs','test-selection.cjs']){
+test('multi-path routing runtime is wired into background, content and side-panel bundles',()=>{
+ const bg=read('background.js'),cm=read('content_main.js'),sp=read('side-panel.js');
+ for(const [name,src] of [['background.js',bg],['content_main.js',cm],['side-panel.js',sp]]){
+  assert.ok(src.includes('OwenRoutingCore'),name+': OwenRoutingCore runtime');
+  assert.ok(src.includes('executeRoutedTranslation'),name+': routed translation wrapper');
+  assert.ok(src.includes('isHardNonRetryableError'),name+': fast-fail retry guard');
+ }
+ for(const rpc of ['owenRouteAcquire','owenRouteRelease','owenRoutePeek','owenRouteStatus','owenRouteReset']){
+  assert.ok(bg.includes(rpc),'background.js: RPC '+rpc);
+ }
+});
+for(const testFile of ['test-ui.cjs','test-slim.cjs','test-policy.cjs','test-routing.cjs','test-local-terms.cjs','test-segment-adapter.cjs','test-segment-entry.cjs','test-unlock.cjs','test-selection.cjs']){
  const args=[path.join(__dirname,testFile)];if(testFile.includes('entry'))args.push(path.join(extension,'content_main.js'));
  const r=spawnSync(process.execPath,args,{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);assert.equal(r.status,0,testFile);
 }
