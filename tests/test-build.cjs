@@ -79,7 +79,7 @@ test('multi-path routing runtime is wired into background, content and side-pane
   assert.ok(bg.includes(rpc),'background.js: RPC '+rpc);
  }
 });
-for(const testFile of ['test-ui.cjs','test-slim.cjs','test-policy.cjs','test-routing.cjs','test-local-terms.cjs','test-segment-adapter.cjs','test-segment-entry.cjs','test-unlock.cjs','test-selection.cjs']){
+for(const testFile of ['test-ui.cjs','test-slim.cjs','test-policy.cjs','test-routing.cjs','test-local-terms.cjs','test-segment-adapter.cjs','test-segment-entry.cjs','test-unlock.cjs','test-selection.cjs','test-stability.cjs']){
  const args=[path.join(__dirname,testFile)];if(testFile.includes('entry'))args.push(path.join(extension,'content_main.js'));
  const r=spawnSync(process.execPath,args,{encoding:'utf8'});process.stdout.write(r.stdout);process.stderr.write(r.stderr);assert.equal(r.status,0,testFile);
 }

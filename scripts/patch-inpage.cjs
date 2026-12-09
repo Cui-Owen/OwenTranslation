@@ -45,6 +45,13 @@ module.exports=ctx=>{
  assert.equal(owners.length,1,'content_main.js: translation-only adjustments');
  const o=owners[0],hit=mark.exec(c.text(o)),[,el,,list]=hit,p=o.params[1].name,at=o.start+hit.index+hit[0].length;
  c.replace(at,at,`${p}.owenAutoOnly&&${p}.text&&!${el}.hasAttribute("title")&&(${el}.setAttribute("title",${p}.text.trim()),${list}.push({node:${el},name:"title"}));`,'mixed mode: original text as title');
+ // Upstream's nowrap detector checks whiteSpace.startsWith("pre") and treats
+ // the default text-overflow:clip as overflow, misclassifying every
+ // white-space:pre-wrap paragraph (e.g. X tweets and X Articles) as nowrap.
+ const nowraps=c.nodes('FunctionDeclaration').filter(n=>{const t=c.text(n);return t.includes('.whiteSpace||""')&&t.includes('startsWith("pre")')&&t.includes('.textOverflow');});
+ assert.equal(nowraps.length,1,'content_main.js: mixed-mode nowrap detector');
+ const nw=nowraps[0],[st,nd]=nw.params.map(x=>x.name);
+ c.replace(nw.body.start+1,nw.body.end-1,`let n=${st}.whiteSpace||"";if(n!=="nowrap"&&n!=="pre")return!1;let r=${st}.textOverflow,o=${st}.overflowX||${st}.overflow||"",k=o==="hidden"||o==="clip";return r==="ellipsis"||k?!0:${nd}.scrollWidth>${nd}.clientWidth`,'mixed mode: do not classify pre-wrap or unclipped elements as nowrap');
 };
 
 module.exports.finish=dest=>{
